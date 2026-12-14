@@ -1,21 +1,17 @@
-// =========================================================
-// LADRILLAPP - FRONTEND
-// =========================================================
 
-// Guardaremos acá el ID de la obra que cree el usuario.
+// guarda id que crea el usuario
 let idObraActual = null;
 
 
-// Guardamos los tipos constructivos que vienen de MySQL.
+// guarda los elementos constructivos que vienen de MySQL.
 let tiposConstructivos = [];
 
 
-// =========================================================
-// CARGAR LOS TIPOS CONSTRUCTIVOS
-// =========================================================
+// ===========================
+// CARGAR TIPOS CONSTRUCTIVOS
+// ===========================
 
-// Esta función consulta al backend para obtener
-// los tipos constructivos almacenados en MySQL.
+// funcion que consulta al backend para obtener los elementos constructivos almacenados en MySQL.
 
 async function cargarTiposConstructivos() {
 
@@ -28,8 +24,7 @@ async function cargarTiposConstructivos() {
     );
 
 
-    // Creamos una opción dentro del selector
-    // por cada tipo constructivo existente.
+    // crea una opción dentro del selector por cada elemento de construccion existente.
     tiposConstructivos.forEach(tipo => {
 
         const opcion = document.createElement('option');
@@ -46,33 +41,31 @@ async function cargarTiposConstructivos() {
 }
 
 
-// Ejecutamos la función cuando se abre LadrillApp.
+// ejecuta la función cuando se abre LadrillApp.
 cargarTiposConstructivos();
 cargarObrasGuardadas();
 
 
-// =========================================================
+// ===============
 // CREAR UNA OBRA
-// =========================================================
+// ===============
 
 document.getElementById('formObra')
     .addEventListener('submit', async (evento) => {
 
-        // Evita que el formulario recargue la página.
+        //evita que se recarge la pagina con el formulario
         evento.preventDefault();
 
 
-        const nombre =
-            document.getElementById('nombreObra').value;
+        const nombre = document.getElementById('nombreObra').value;
+        const descripcion = document.getElementById('descripcionObra').value;
 
-        const descripcion =
-            document.getElementById('descripcionObra').value;
+        const elementoMensaje = document.getElementById('mensajeObra');
 
+        elementoMensaje.textContent = '';
 
-// Obtenemos la fecha local actual.
 
 const hoy = new Date();
-
 const fecha =
     hoy.getFullYear() +
     '-' +
@@ -81,8 +74,8 @@ const fecha =
     String(hoy.getDate()).padStart(2, '0');
     
 
-
-        // Enviamos los datos al backend.
+try {
+    // Enviamos los datos al backend.
         const respuesta = await fetch('/obras', {
 
             method: 'POST',
@@ -99,34 +92,35 @@ const fecha =
 
         });
 
-
         const resultado = await respuesta.json();
 
+        if (!respuesta.ok || resultado.error){
+            elementoMensaje.textContent = resultado.error || 'El nombre de la obra ya existe';
+            return;
+        }
 
-        // Guardamos el ID de la obra creada.
         idObraActual = resultado.id_obra;
 
+        elementoMensaje.textContent = 'Obra creada correctamente.';
 
-        document.getElementById('mensajeObra')
-            .textContent =
-            `Obra creada correctamente. ID: ${idObraActual}`;
+        cargarElementosObra();
+        cargarTotalesObra();
+        cargarObrasGuardadas();
 
-            // Cuando se crea una nueva obra,
-            // mostramos su lista de elementos.
-            // Al principio estará vacía.
-            cargarElementosObra();
-            cargarTotalesObra();
-            cargarObrasGuardadas();
+    } catch (error) {
+        console.error('Error de servidor', error);
+        elementoMensaje.textContent = 'Hubo un error al conectar con el servidor'
+    }
 
-    });
+});
+        
 
-
-// =========================================================
+// ===========================
 // CAMBIAR "ALTO" O "ANCHO"
-// =========================================================
+// ==========================
 
-// Para paredes necesitamos largo x alto.
-// Para piso y techo necesitamos largo x ancho.
+// largo x alto para paredes
+// largo x ancho para techos y pisos
 
 function cambiarNombreDimension() {
 
@@ -134,16 +128,13 @@ function cambiarNombreDimension() {
         document.getElementById('tipoConstructivo').value
     );
 
-
     const tipo = tiposConstructivos.find(
         tipo => tipo.id_tipo === idTipo
     );
 
-
     if (!tipo) {
         return;
     }
-
 
     const etiqueta = document.getElementById(
         'labelSegundaDimension'
@@ -162,9 +153,7 @@ if (tipo.rubro === 'Pisos y techos') {
 
 }
 
-
-// Cada vez que cambia el tipo constructivo,
-// revisamos si corresponde mostrar Alto o Ancho.
+// revisa si el cambio largo o ancho es correcto
 
 document.getElementById('tipoConstructivo')
     .addEventListener(
@@ -173,9 +162,9 @@ document.getElementById('tipoConstructivo')
     );
 
 
-// =========================================================
+// =================
 // AGREGAR ELEMENTO
-// =========================================================
+// ==================
 
 document.getElementById('formElemento')
     .addEventListener('submit', async (evento) => {
@@ -183,7 +172,7 @@ document.getElementById('formElemento')
         evento.preventDefault();
 
 
-        // Antes de agregar un elemento debe existir una obra.
+        // ver si existe obra
         if (idObraActual === null) {
 
             alert('Primero tenés que crear una obra.');
@@ -217,7 +206,7 @@ document.getElementById('formElemento')
         );
 
 
-        // Guardamos el elemento en MySQL.
+        // guarda el elemento en MySQL.
         const respuesta = await fetch('/elementos', {
 
             method: 'POST',
@@ -242,8 +231,7 @@ document.getElementById('formElemento')
 await respuesta.json();
 
 
-// Actualizamos todos los elementos de la obra
-// y los totales generales.
+// actualiza todos los elementos de obra y totales
 
 await cargarElementosObra();
 await cargarTotalesObra();
@@ -253,14 +241,13 @@ await cargarTotalesObra();
 
 
 
-// =========================================================
+// ======================================
 // MOSTRAR TODOS LOS ELEMENTOS DE LA OBRA
-// =========================================================
+// =======================================
 
 async function cargarElementosObra() {
 
-    // Si todavía no hay una obra seleccionada,
-    // no hacemos ninguna consulta.
+    // Si todavía no hay una obra seleccionada, no hace ninguna consulta.
     if (!idObraActual) {
         return;
     }
@@ -309,10 +296,8 @@ const calculos = await Promise.all(
             await respuestaCalculo.json();
 
 
-        // Guardamos juntos:
-        // - el cálculo
-        // - los datos originales del elemento
-        // Esto nos permitirá editar sus medidas.
+        // guarda el calculo y los datos originales
+        // para luego editar sus medidas
         return {
             calculo: calculo,
             datos: elemento
@@ -366,7 +351,7 @@ const calculos = await Promise.all(
             `;
 
 
-            // Recorremos los componentes del elemento.
+            // recorre componentes de elementos
             calculo.componentes.forEach(componente => {
 
                 html += `
@@ -380,7 +365,7 @@ const calculos = await Promise.all(
                 `;
 
 
-                // Materiales.
+                // recorre materiales
                 componente.materiales.forEach(material => {
 
                     html += `
@@ -405,7 +390,7 @@ const calculos = await Promise.all(
                 `;
 
 
-                // Mano de obra.
+                // recorre mano de obra
                 componente.mano_obra.forEach(trabajador => {
 
                     html += `
@@ -426,7 +411,7 @@ const calculos = await Promise.all(
             });
 
 
-            // Línea para separar un elemento del siguiente.
+            // Línea para separar un elemento del siguiente
             html += `
                     <hr>
                 </div>
@@ -437,7 +422,7 @@ const calculos = await Promise.all(
 
         listaElementos.innerHTML = html;
 
-        // -------------------------------------------------
+// -------------------------------------------------
 // 4. BOTONES PARA EDITAR ELEMENTOS
 // -------------------------------------------------
 
@@ -467,13 +452,13 @@ botonesEditar.forEach(boton => {
                 boton.dataset.rubro;
 
 
-            // Pedimos el nuevo nombre.
+           
             const nuevoNombre = prompt(
                 'Nombre del elemento:',
                 nombreActual
             );
 
-            // Si presiona Cancelar, no modificamos nada.
+            // al cancelar no cambiar nada
             if (nuevoNombre === null) {
                 return;
             }
@@ -572,14 +557,13 @@ botonesEditar.forEach(boton => {
 
 }
 
-// =========================================================
+// ===============================
 // MOSTRAR LOS TOTALES DE LA OBRA
-// =========================================================
+// ===============================
 
 async function cargarTotalesObra() {
 
-    // Si todavía no hay una obra seleccionada,
-    // no hacemos nada.
+    // si no hay obra seleccionada no hacer nada
     if (!idObraActual) {
         return;
     }
@@ -604,14 +588,13 @@ async function cargarTotalesObra() {
         `;
 
 
-        // =================================================
+        // ========================
         // 1. MOSTRAR CADA RUBRO
-        // =================================================
+        // =======================
 
         totales.rubros.forEach(rubro => {
 
-            // Si el rubro no tiene datos,
-            // no lo mostramos.
+            // no mostrar rubro si no tiene datos
             if (
                 rubro.materiales.length === 0 &&
                 rubro.mano_obra.length === 0
@@ -679,9 +662,9 @@ async function cargarTotalesObra() {
         });
 
 
-        // =================================================
+        // ============================
         // 2. MOSTRAR EL TOTAL GENERAL
-        // =================================================
+        // ============================
 
         html += `
             <hr>
@@ -754,210 +737,111 @@ async function cargarTotalesObra() {
 
 }
 
-// =========================================================
+// ========================
 // MOSTRAR OBRAS GUARDADAS
-// =========================================================
+// ========================
 
-// Esta función obtiene de MySQL todas las obras
-// que fueron creadas anteriormente.
+// obtiene todas las obras creadas anteriormente de mysql
 
 async function cargarObrasGuardadas() {
 
-    const contenedor =
-        document.getElementById('listaObras');
-
+    const selectObras = document.getElementById('selectObras');
 
     try {
 
         const respuesta = await fetch('/obras');
-
         const obras = await respuesta.json();
+
+        let htmlOpciones = '<option value="">Seleccione una obra</option>';
 
 
         if (obras.length === 0) {
-
-            contenedor.innerHTML =
-                '<p>No hay obras guardadas.</p>';
-
+            listaObras.innerHTML =
+                '<option value="">No hay obras guardadas</option>';
             return;
         }
 
-
-        let html = '';
-
-
         obras.forEach(obra => {
 
-            html += `
-                <div class="obra-guardada">
-
-                    <strong>
-                        ${obra.nombre}
-                    </strong>
-
-                    <span>
-                        — ID ${obra.id_obra}
-                    </span>
-
-                    <button
-                        type="button"
-                        class="botonAbrirObra"
-                        data-id="${obra.id_obra}"
-                    >
-                        Abrir
-                    </button>
-
-                    
-
-                    <button
-                    type="button"
-                    class="botonEliminarObra"
-                    data-id="${obra.id_obra}"
-                >
-                    Eliminar
-                    </button>
-
-                </div>
+            htmlOpciones += `
+                <option value="${obra.id_obra}">${obra.nombre}</option>  
             `;
-
         });
 
 
-        contenedor.innerHTML = html;
-
-
-        // Agregamos el evento a cada botón "Abrir".
-        const botones =
-            document.querySelectorAll('.botonAbrirObra');
-
-
-        botones.forEach(boton => {
-
-            boton.addEventListener(
-                'click',
-                async () => {
-
-                    const idObra =
-                        Number(boton.dataset.id);
-
-                    await abrirObra(idObra);
-
-                }
-            );
-
-        });
-
-        // Agregamos el evento a cada botón "Eliminar".
-const botonesEliminar =
-    document.querySelectorAll('.botonEliminarObra');
-
-
-botonesEliminar.forEach(boton => {
-
-    boton.addEventListener(
-        'click',
-        async () => {
-
-            const idObra =
-                Number(boton.dataset.id);
-
-
-            const confirmar = confirm(
-                '¿Seguro que querés eliminar esta obra?'
-            );
-
-
-            if (!confirmar) {
-                return;
-            }
-
-
-            const respuesta = await fetch(
-                `/obras/${idObra}`,
-                {
-                    method: 'DELETE'
-                }
-            );
-
-
-            if (!respuesta.ok) {
-
-                alert(
-                    'No se pudo eliminar la obra.'
-                );
-
-                return;
-            }
-
-
-            // Si eliminamos la obra que estaba abierta,
-            // dejamos de tener una obra seleccionada.
-            if (idObraActual === idObra) {
-
-                idObraActual = null;
-
-                document.getElementById(
-                    'listaElementos'
-                ).innerHTML = '';
-
-                document.getElementById(
-                    'contenidoTotales'
-                ).innerHTML = '';
-
-                document.getElementById(
-                    'mensajeObra'
-                ).textContent = '';
-            }
-
-
-            await cargarObrasGuardadas();
-
-
-            alert(
-                'Obra eliminada correctamente.'
-            );
-
-        }
-    );
-
-});
-
+        selectObras.innerHTML = htmlOpciones;
 
     } catch (error) {
-
-        console.error(
-            'Error al cargar las obras:',
-            error
-        );
-
-        contenedor.innerHTML =
-            '<p>Error al cargar las obras guardadas.</p>';
+        console.error('Error al cargar las obras:', error);
+        listaObras.innerHTML = '<option value="">Error al cargar las obras</option>'
     }
-
 }
 
+        // Agrega boton "abrir" a la obra seleccionada en el select
+document.getElementById('botonAbrirObra').addEventListener('click', async () => {
+    
+    const selectObras = document.getElementById('selectObras');
+    const idObra = Number(selectObras.value);
 
-// =========================================================
+    if(!idObra){
+        alert('Por favor, seleccione una obra de la lista');
+        return;
+    }
+
+    await abrirObra(idObra);
+})
+
+        // Agrega boton "eliminar" a la obra seleccionada en el select
+document.getElementById('botonEliminarObra').addEventListener('click', async () => {
+    
+    const selectObras = document.getElementById('selectObras');
+    const idObra = Number(selectObras.value);
+
+    if(!idObra){
+        alert('Seleccione una obra para eliminar');
+        return;
+    }
+
+    try {
+        const respuesta = await fetch(`/obras/${idObra}`, {
+            method: 'DELETE'
+        });
+
+        if(!respuesta.ok){
+            alert('No se pudo eliminar la obra');
+            return;
+        }
+
+        //si eliminamos la obra que estaba abierta, limpia la interfaz
+        if(idObraActual === idObra) {
+            idObraActual = null;
+            document.getElementById('listaElementos').innerHTML = '';
+                document.getElementById('contenidoTotales').innerHTML = '';
+                document.getElementById('mensajeObra').textContent = '';
+        }
+
+        // recarga select para mostrar cambios
+        await cargarObrasGuardadas();
+        alert('Obra eliminada correctamente');
+
+    } catch (error) {
+        console.error('Error al eliminar la obra:', error);
+        alert('Ocurrio un error al intentar eliminar la obra')
+    }
+});
+
+// ========================
 // ABRIR UNA OBRA GUARDADA
-// =========================================================
+// ========================
 
-// Cambiamos la obra actual por la que eligió el usuario
-// y volvemos a cargar sus elementos y sus totales.
-
-async function abrirObra(idObra) {
-
+async function abrirObra(idObra){
     idObraActual = idObra;
 
-
-    document.getElementById('mensajeObra')
-        .textContent =
-        `Obra abierta correctamente. ID: ${idObraActual}`;
-
+    document.getElementById('mensajeObra').textContent = 
+    `Obra abierta correctamente.`;
 
     await cargarElementosObra();
-
     await cargarTotalesObra();
-
 }
 
 // =========================================================
